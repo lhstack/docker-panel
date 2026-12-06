@@ -1,0 +1,7 @@
+# actionlint 配置：声明 workflow 里用到的 GitHub 托管 runner 标签。
+# actionlint 内置的标签表更新滞后于 GitHub 新上线的 ARM runner，
+# 这里显式列出，避免被报成 unknown label。
+self-hosted-runner:
+  labels:
+    - ubuntu-22.04-arm
+    - windows-11-arm
