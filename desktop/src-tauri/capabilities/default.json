@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "桌面端默认权限：仅允许打开外链与最小必要能力",
+  "windows": ["main"],
+  "permissions": ["core:default", "shell:allow-open"]
+}

@@ -1,0 +1,33 @@
+services:
+  panel:
+    build: .
+    image: docker-panel:latest
+    container_name: docker-panel
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    volumes:
+      # 面板自身的数据（数据库、密钥、证书）
+      - panel-data:/data
+      # 挂载 Docker socket 以获得完整管理能力
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DP_LISTEN: 0.0.0.0:8787
+      DP_DATA_DIR: /data
+      DP_LOG: info
+      # 首次启动设置管理员密码；不设置则随机生成并打印到日志
+      DP_ADMIN_PASSWORD: ${DP_ADMIN_PASSWORD:-}
+      # JWT 签名密钥，生产环境务必显式设置（>= 32 字符）
+      DP_SECRET: ${DP_SECRET:-}
+      TZ: Asia/Shanghai
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  panel-data:

@@ -1,0 +1,37 @@
+[package]
+name = "docker-panel-desktop"
+version = "0.1.0"
+description = "Docker Panel 桌面端"
+edition = "2021"
+rust-version = "1.82"
+
+[lib]
+name = "docker_panel_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# 复用同一套后端：桌面端在进程内启动 Axum 服务
+panel = { path = "../../crates/panel" }
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+
+[features]
+default = ["custom-protocol"]
+# 生产构建将前端产物内嵌进二进制
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

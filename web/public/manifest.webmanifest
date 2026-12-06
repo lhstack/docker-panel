@@ -1,0 +1,17 @@
+{
+  "name": "Docker Panel",
+  "short_name": "Docker Panel",
+  "description": "多端 Docker 容器管理控制台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#1677ff",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

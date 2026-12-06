@@ -1,0 +1,27 @@
+# Rust
+/target
+**/*.rs.bk
+
+# 前端
+node_modules/
+web/dist/
+desktop/node_modules/
+
+# 桌面端
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# 运行时数据
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# TS 增量构建缓存
+*.tsbuildinfo

@@ -1,0 +1,650 @@
+/** 全局样式：桌面 / H5 共用，按断点收敛。 */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: var(--dp-bg);
+}
+
+/* 移动端点击高亮与滚动优化 */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dp-app {
+  min-height: 100vh;
+}
+
+/* ---------- 布局 ---------- */
+
+.dp-sider {
+  position: sticky !important;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+
+.dp-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 18px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.dp-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  flex: 0 0 auto;
+  align-self: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1677ff, #52c41a);
+  color: #fff;
+  font-size: 14px;
+}
+
+.dp-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  height: 56px;
+  background: var(--dp-header-bg);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--dp-border);
+}
+
+.dp-content {
+  padding: 20px 24px 32px;
+}
+
+.dp-content--mobile {
+  /* 底部留白 = 底栏高度 + safe-area，保证页面最后一个元素能滚到"可见且可点" */
+  padding: 12px 12px calc(68px + env(safe-area-inset-bottom));
+}
+
+/* ---------- H5 底部导航 ---------- */
+
+.dp-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  height: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--dp-header-bg);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--dp-border);
+}
+
+.dp-tabbar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--dp-text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.dp-tabbar-item[data-active='true'] {
+  color: #1677ff;
+  font-weight: 600;
+}
+
+.dp-tabbar-item .anticon {
+  font-size: 20px;
+}
+
+/* ---------- 卡片与统计 ---------- */
+
+.dp-stat-card {
+  height: 100%;
+}
+
+.dp-stat-value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-stat-value--mobile {
+  font-size: 21px;
+}
+
+.dp-mono {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 12px;
+}
+
+.dp-wrap {
+  word-break: break-all;
+}
+
+/* 表格在窄屏下允许横向滚动 */
+.dp-table-wrap {
+  overflow-x: auto;
+}
+
+/* ---------- 终端 ---------- */
+
+.dp-terminal {
+  height: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  background: #1e1e1e; /* 终端始终深色，不随主题变 */
+  overflow: hidden;
+}
+
+.dp-terminal .xterm {
+  height: 100%;
+}
+
+.dp-log-view {
+  height: 100%;
+  min-height: 240px;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--dp-code-bg);
+  color: #d7dae0;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.dp-log-line--stderr {
+  color: #ff7875;
+}
+
+/* ---------- 登录页 ---------- */
+
+.dp-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: radial-gradient(circle at 20% 20%, rgba(22, 119, 255, 0.18), transparent 45%),
+    radial-gradient(circle at 80% 70%, rgba(82, 196, 26, 0.16), transparent 45%),
+    var(--dp-bg);
+}
+
+.dp-login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px;
+  border-radius: 16px;
+  background: var(--dp-card-bg);
+  box-shadow: 0 18px 48px rgba(15, 40, 90, 0.14);
+  border: 1px solid var(--dp-border);
+}
+
+.dp-login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+/* 移动端隐藏次要列。
+   注意默认值必须是 table-cell：这些类名都加在表格的 th/td 上，
+   用 display:inline 会让单元格脱离表格布局，导致 AntD 的列宽失效
+   （实测 IP 列表头被压到 30px、与相邻表头粘在一起）。 */
+.dp-hide-mobile {
+  display: table-cell;
+}
+
+@media (max-width: 767px) {
+  .dp-hide-mobile {
+    display: none !important;
+  }
+  .dp-content {
+    padding: 12px 12px 24px;
+  }
+  /* H5 有固定底栏（.dp-tabbar），内容区底部必须留出它的高度，
+     否则最后一张卡片/按钮会被底栏压住（实测重叠 32px）。 */
+  .dp-content--mobile {
+    padding: 12px 12px calc(68px + env(safe-area-inset-bottom));
+  }
+  .ant-card-body {
+    padding: 14px 12px;
+  }
+  /*
+   * 表格里的行内操作按钮（size="small"）高 24px，在手机上是明显的误触源：
+   * 手指触控目标建议 >= 32px。文字/图标按钮加内边距撑高，不影响桌面布局。
+   */
+  .ant-btn-sm:not(.ant-btn-icon-only) {
+    min-height: 32px;
+    padding-block: 4px;
+  }
+  .ant-btn-sm.ant-btn-icon-only {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  /* 小号开关（size="small"）只有 16px 高，松开手指容易点空：撑到 32px 的命中高度 */
+  .ant-switch-small {
+    min-height: 32px;
+  }
+  .ant-switch-small .ant-switch-handle {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  /*
+   * 分页器每页按钮同样偏小（实测 24px）。AntD 给 .ant-pagination-item 设了内联宽高，
+   * 所以这里必须用 !important 才能覆盖。
+   */
+  .ant-pagination-item,
+  .ant-pagination-prev .ant-pagination-item-link,
+  .ant-pagination-next .ant-pagination-item-link,
+  /* 跳页省略号（•••）是 <a>，不在上面两类里，单独补 */
+  .ant-pagination-jump-prev .ant-pagination-item-link,
+  .ant-pagination-jump-next .ant-pagination-item-link {
+    min-width: 32px !important;
+    height: 32px !important;
+    line-height: 30px !important;
+  }
+  .ant-pagination-item a {
+    padding-inline: 0;
+    line-height: 30px;
+  }
+  /*
+   * 行内文字链接（容器名、「查看全部」）高度只有 17~20px，点按容易落空。
+   * 只接高行内链接的命中区域，不改变字号与排版。
+   */
+  a {
+    padding-block: 9px;
+  }
+  /* 表格单元格里的链接不加，否则行高会被拉高、桌面表格跟着变丑 */
+  .ant-table-tbody a {
+    padding-block: 0;
+  }
+  /*
+   * H5 底栏（.dp-tabbar）是 fixed 定位，盖住视口底部 ~56px。
+   * 容器详情页的 Tabs 栏很长（实时监控/日志/终端/进程/…），滚动到中间位置时
+   * 它可能恰好停在底栏下方，且点击会被底栏抢走（实测：点「终端」命中底栏的「容器」）。
+   * 把 Tabs 栏改成 sticky 吸顶，使它始终位于视口上方安全区，不再落入底栏覆盖范围。
+   */
+  .ant-tabs-nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--dp-header-bg);
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* ---------- 平板窄内容区（768~1199px）----------
+   桌面布局仍在用，但 Sider(216px) 之后内容区只有 ~550px：
+   表格会开始裁列，所以与手机共用「卡片化」排版；
+   这里只补卡片内的紧凑间距，不引入 H5 底栏相关的规则。 */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ant-card-body {
+    padding: 14px 14px;
+  }
+  .ant-btn-sm:not(.ant-btn-icon-only) {
+    min-height: 32px;
+    padding-block: 4px;
+  }
+  .ant-btn-sm.ant-btn-icon-only {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  /*
+   * 平板同样是触屏（iPad 竖屏 768 / 横屏 1024），上面 H5 段落的触控目标规则
+   * 只覆盖到 767px，这些宽度下按钮/开关/分页仍只有 16~24px，
+   * 实测审计脚本在 768 与 1024 两档都会报出来，因此这里补齐。
+   */
+  .ant-switch-small {
+    min-height: 32px;
+  }
+  .ant-switch-small .ant-switch-handle {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .ant-pagination-item,
+  .ant-pagination-prev .ant-pagination-item-link,
+  .ant-pagination-next .ant-pagination-item-link,
+  .ant-pagination-jump-prev .ant-pagination-item-link,
+  .ant-pagination-jump-next .ant-pagination-item-link {
+    min-width: 32px !important;
+    height: 32px !important;
+    line-height: 30px !important;
+  }
+  .ant-pagination-item a {
+    padding-inline: 0;
+    line-height: 30px;
+  }
+  /* 行内文字链接高度仅 17~20px，撑开命中区域，不改字号 */
+  a {
+    padding-block: 9px;
+  }
+  /* 表格内的链接保持紧凑，否则行高被拉高、表格观感变差 */
+  .ant-table-tbody a {
+    padding-block: 0;
+  }
+  /* 表格行内的小号开关同理撑高，避免误触 */
+  .ant-table-tbody .ant-switch-small {
+    min-height: 28px;
+  }
+}
+
+/* ---------- 容器创建 / 编辑弹窗：横向分栏 + 行编辑器 ---------- */
+/*
+ * 弹窗加宽到 960px，字段按 Tabs 分区，每个分区内部再用两列网格铺开：
+ * 竖着堆字段会让弹窗高到需要滚动，横向铺开则始终「一屏可见」。
+ */
+.container-form-modal .ant-modal-body {
+  max-height: min(78vh, 760px);
+  /* 只允许纵向滚动。内容按网格排版本来就不会横向溢出，
+     但 antd 某些容器（Row 的负 margin、Tag 的长串）会撑出几像素，
+     表现为「内容没溢出却多一条横向滚动条」。 */
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cf-tabs .ant-tabs-nav {
+  margin-bottom: 14px;
+}
+
+.cf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+  align-items: start;
+}
+
+/* 资源限制 / 日志这类短字段：四列铺开，比两列省一半纵向空间 */
+.cf-grid-compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+@media (max-width: 900px) {
+  .cf-grid-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cf-span-3 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 兜底：任何 antd Row 落在弹窗里时都不要用负 margin 撑破容器 */
+.container-form-modal .ant-row {
+  margin-inline: 0 !important;
+}
+
+.cf-cell {
+  min-width: 0;
+}
+
+.cf-full {
+  grid-column: 1 / -1;
+}
+
+/* 在 4 列紧凑网格里跨 3 列（例如日志选项） */
+.cf-span-3 {
+  grid-column: span 3;
+}
+
+.cf-switches .ant-form-item {
+  margin-bottom: 14px;
+}
+
+/* 行编辑器：每行 = 若干输入框 + 删除按钮 */
+.cf-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cf-row-fields {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-row-fields > .ant-form-item {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.cf-row-fields > .ant-form-item:only-child {
+  max-width: none;
+}
+
+/* 端口协议 / 挂载模式：固定窄列，不被拉伸也不挤断整行 */
+.cf-row-fields > .ant-form-item.cf-proto {
+  flex: 0 0 92px;
+  width: 92px;
+}
+
+.cf-row-fields > .ant-form-item.cf-mode {
+  flex: 0 0 168px;
+  width: 168px;
+}
+
+.cf-arrow {
+  color: var(--dp-text-secondary, #8c8c8c);
+  flex: none;
+  user-select: none;
+}
+
+.cf-empty {
+  font-size: 12px;
+  padding: 2px 0 4px;
+}
+
+/* 网卡行：两张地址输入 + 下方一段网段提示，提示要能整行铺开 */
+.cf-net-card {
+  flex-wrap: wrap;
+  /* 删除按钮绝对定位到右上角，否则它会被 flex-wrap 挤到提示下面单独占一行 */
+  position: relative;
+  padding-right: 32px;
+}
+
+.cf-net-card > .ant-btn {
+  position: absolute;
+  top: 2px;
+  right: 0;
+}
+
+.cf-net-card > .cf-row-fields {
+  flex: 1 1 100%;
+}
+
+.cf-net-hint {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 2px 0 0 2px;
+}
+
+@media (max-width: 900px) {
+  .cf-net-card > .cf-row-fields {
+    flex-wrap: wrap;
+  }
+  .cf-net-card > .cf-row-fields > .ant-form-item {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .cf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cf-row > .ant-btn {
+    flex: 0 0 auto;
+  }
+
+  .cf-arrow {
+    flex: 0 0 auto;
+  }
+}
+
+/* 基础分区的开关横排：标签在左、开关在右，比竖排 Form.Item 省一半高度 */
+.cf-switches-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding: 2px 0 6px;
+}
+
+.cf-switches-row .ant-form-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf-switches-row .ant-form-item-label {
+  padding-bottom: 0 !important;
+}
+
+.cf-switches-row .ant-form-item-label > label {
+  height: auto;
+}
+
+/* ---------- 窄屏（手机）：行编辑器改成网格 ---------- */
+/*
+ * flex 在 320~414px 下会把两列输入压到 60~70px，路径只看得见两三个字符，
+ * 等于逼用户盲打。改用 grid 后每列宽度是确定的：两个输入各占一半，
+ * 协议 / 模式这类窄控件固定在右侧，「→」在窄屏隐藏（占位符已经说明了方向）。
+ */
+@media (max-width: 560px) {
+  .cf-row-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .cf-row-fields > .cf-arrow {
+    display: none;
+  }
+
+  .cf-row-fields > .ant-form-item {
+    min-width: 0;
+    width: auto;
+    margin-bottom: 0;
+  }
+
+  .cf-row-fields > .ant-form-item.cf-proto {
+    width: 72px;
+  }
+
+  .cf-row-fields > .ant-form-item.cf-mode {
+    width: 92px;
+  }
+
+  /* 环境变量行：KEY 不需要占满，VALUE 才是要输长内容的一侧 */
+  .cf-row-fields > .ant-form-item:first-child {
+    max-width: none;
+  }
+
+  /*
+   * 挂载 / 设备行：源与目标都是长路径，横排两列在 360px 下各只剩 70px，
+   * 路径被截到看不出是哪一层目录。窄屏改为「每个字段独占一行」，
+   * 模式选择框跟在目标路径下面 —— 可读性优先于紧凑。
+   */
+  .cf-row-fields.cf-mount,
+  .cf-row-fields.cf-device {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cf-row-fields.cf-mount > .ant-form-item,
+  .cf-row-fields.cf-device > .ant-form-item {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .cf-row-fields.cf-mount > .ant-form-item.cf-mode,
+  .cf-row-fields.cf-device > .ant-form-item.cf-mode {
+    grid-column: 1 / -1;
+    /* 「rw（读写）」这类带说明的标签需要整行宽度，否则被截成「rw（…」 */
+    width: 100%;
+    max-width: 200px;
+  }
+
+  /* 环境变量 / sysctl / hosts 这类「名字=值」的行：名字列窄一点即可 */
+  .cf-row-fields.cf-env {
+    grid-template-columns: minmax(88px, 0.7fr) minmax(0, 1fr);
+  }
+}
+
+/* ---------- 弹窗内 Tabs：窄屏不折叠 ---------------- */
+/*
+ * antd 默认在放不下时把多出的 Tab 收进「…」下拉，手机上 6 个分区只能看见
+ * 3 个，用户根本不知道还有「系统与资源 / 高级」。这里改成换行铺开：
+ * 多占一行高度，换来全部入口可见。
+ */
+.container-form-modal .cf-tabs .ant-tabs-nav-wrap {
+  white-space: normal;
+}
+
+.container-form-modal .cf-tabs .ant-tabs-nav-list {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.container-form-modal .cf-tabs .ant-tabs-nav-more {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .container-form-modal .cf-tabs .ant-tabs-tab {
+    padding: 6px 8px;
+    margin: 0 4px 0 0;
+    font-size: 13px;
+  }
+  .container-form-modal .cf-tabs .ant-tabs-nav::before {
+    display: none;
+  }
+}
