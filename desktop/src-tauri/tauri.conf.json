@@ -18,11 +18,18 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage", "dmg", "msi"],
+    "targets": [
+      "deb",
+      "dmg",
+      "msi",
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
-      "icons/icon.png"
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
     ],
     "shortDescription": "Docker 容器管理面板",
     "longDescription": "支持 Web / H5 / 桌面三端的 Docker 管理面板，提供容器、镜像、网络、存储卷、告警与审计能力。"

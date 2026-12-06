@@ -38,8 +38,10 @@ default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 
 [profile.release]
-codegen-units = 1
-lto = true
+# thin LTO：产物体积与 fat LTO 接近，但链接阶段内存占用低得多。
+# GitHub 的 runner 只有 7GB 内存，fat LTO + codegen-units=1 容易在链接时被 OOM kill。
+lto = "thin"
+codegen-units = 4
 opt-level = "s"
 panic = "abort"
 strip = true

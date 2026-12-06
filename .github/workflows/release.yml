@@ -36,10 +36,10 @@ jobs:
             target: aarch64-unknown-linux-musl
             archive: docker-panel-linux-arm64
           # macOS 在 Apple Silicon runner 上同时出两种架构（runner 自带两套 SDK）
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             archive: docker-panel-macos-arm64
-          - os: macos-14
+          - os: macos-15
             target: x86_64-apple-darwin
             archive: docker-panel-macos-amd64
           - os: windows-latest
@@ -109,28 +109,28 @@ jobs:
         include:
           - os: ubuntu-22.04
             label: linux-amd64
-            args: ''
+            args: '--bundles deb'
             rust_target: ''
           - os: ubuntu-22.04-arm
             label: linux-arm64
-            args: ''
+            args: '--bundles deb'
             rust_target: ''
-          # macOS 上用 --target 同时出两种架构的 dmg
-          - os: macos-14
+          # macOS 用各自架构的原生 runner 打包 dmg，不做跨架构构建
+          - os: macos-15
             label: macos-arm64
-            args: '--target aarch64-apple-darwin'
-            rust_target: 'aarch64-apple-darwin'
-          - os: macos-14
+            args: '--bundles dmg'
+            rust_target: ''
+          - os: macos-15-intel
             label: macos-amd64
-            args: '--target x86_64-apple-darwin'
-            rust_target: 'x86_64-apple-darwin'
+            args: '--bundles dmg'
+            rust_target: ''
           - os: windows-latest
             label: windows-amd64
-            args: ''
+            args: '--bundles nsis'
             rust_target: ''
           - os: windows-11-arm
             label: windows-arm64
-            args: ''
+            args: '--bundles nsis'
             rust_target: ''
     steps:
       - uses: actions/checkout@v4
@@ -158,6 +158,12 @@ jobs:
         with:
           workspaces: desktop/src-tauri
 
+      - name: 安装前端依赖
+        # 桌面端 tauri.conf.json 的 beforeBuildCommand 会构建 ../web，
+        # 不装 web/node_modules 时 tsc 会落到 runner 自带的新版 TypeScript 上
+        # （报 baseUrl 已被移除），Windows 上更是直接找不到 tsc。
+        run: npm --prefix web ci --no-audit --no-fund
+
       - name: 构建并打包
         working-directory: desktop
         run: |
@@ -167,19 +173,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.label }}
+          # 只列各平台实际会产出的包型，避免 upload-artifact 因缺失路径报错。
+          # 带 target/* 的那几条是给指定 --target 的 macOS 构建用的。
           path: |
             desktop/src-tauri/target/release/bundle/deb/*.deb
-            desktop/src-tauri/target/release/bundle/rpm/*.rpm
-            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/dmg/*.dmg
-            desktop/src-tauri/target/release/bundle/msi/*.msi
             desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/msi/*.msi
             desktop/src-tauri/target/*/release/bundle/deb/*.deb
-            desktop/src-tauri/target/*/release/bundle/rpm/*.rpm
-            desktop/src-tauri/target/*/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
-            desktop/src-tauri/target/*/release/bundle/msi/*.msi
             desktop/src-tauri/target/*/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/*/release/bundle/msi/*.msi
           if-no-files-found: warn
 
   # 3) 汇总产物并发布 Release
@@ -219,9 +223,9 @@ jobs:
             - `docker-panel-windows-amd64.zip` / `docker-panel-windows-arm64.zip`
 
             **桌面端安装包**（Tauri，进程内启动同一套后端）
-            - Linux：`.deb` / `.rpm` / `.AppImage`（amd64、arm64）
+            - Linux：`.deb`（amd64、arm64）
             - macOS：`.dmg`（Apple Silicon、Intel）
-            - Windows：`.msi` / `.exe`（amd64、arm64）
+            - Windows：`.exe`（NSIS，amd64、arm64）
 
             校验和见 `SHA256SUMS.txt`。
 
@@ -238,8 +242,6 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/*.deb
-            dist/*.rpm
-            dist/*.AppImage
             dist/*.dmg
             dist/*.msi
             dist/*.exe
