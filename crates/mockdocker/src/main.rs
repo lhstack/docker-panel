@@ -2376,28 +2376,57 @@ async fn prune_networks() -> Json<Value> {
     Json(json!({ "NetworksDeleted": ["net-unused-1"] }))
 }
 
-async fn remove_network(State(st): State<MockState>, Path(id): Path<String>) -> Response {
+async fn remove_network(State(st): State<MockState>, Path(path_id): Path<String>) -> Response {
+    // 路径里的既可能是 Id（`net-app-002`）也可能是 Name（`app-net`），
+    // 真实 Docker 两种都接受，所以要同时拿两者去比对。
+    let (by_name, by_id) = {
+        // 静态演示网络（bridge / app-net）不在 st.networks 里，必须连同
+        // network_list() 一起查，否则「删在用网络该 403」这条规则对它们失效。
+        let dynamic = st.networks.lock().unwrap().clone();
+        let all: Vec<Value> = network_list().into_iter().chain(dynamic).collect();
+        let hit = all.iter().find(|n| {
+            n.get("Name").and_then(|v| v.as_str()) == Some(path_id.as_str())
+                || n.get("Id").and_then(|v| v.as_str()) == Some(path_id.as_str())
+        });
+        match hit {
+            Some(n) => (
+                n.get("Name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string(),
+                n.get("Id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string(),
+            ),
+            None => (path_id.clone(), path_id.clone()),
+        }
+    };
+
     // 真实 Docker 拒绝删除仍有容器接入的网络（除非先断开）。
     // mock 以前删总成功，让「在用网络不可删」在 mock 上测不出来。
     let in_use = {
         let containers = st.containers.lock().unwrap();
-        containers
-            .iter()
-            .any(|c| container_network_names(c).iter().any(|n| n == &id))
+        containers.iter().any(|c| {
+            container_network_names(c)
+                .iter()
+                .any(|n| n == &by_name || n == &by_id)
+        })
     };
     if in_use {
         return (
             StatusCode::FORBIDDEN,
             Json(json!({
-                "message": format!("network {id} has active endpoints")
+                "message": format!("network {} has active endpoints", by_name)
             })),
         )
             .into_response();
     }
-    st.networks
-        .lock()
-        .unwrap()
-        .retain(|n| n.get("Name").and_then(|v| v.as_str()) != Some(id.as_str()));
+    st.networks.lock().unwrap().retain(|n| {
+        let name = n.get("Name").and_then(|v| v.as_str());
+        let id = n.get("Id").and_then(|v| v.as_str());
+        name != Some(by_name.as_str()) && id != Some(by_id.as_str())
+    });
     StatusCode::NO_CONTENT.into_response()
 }
 

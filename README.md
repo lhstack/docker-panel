@@ -6,6 +6,62 @@
 
 同一套 Rust 后端与同一份前端产物同时服务三种形态：浏览器访问即 Web，窄屏自适应为 H5，Tauri 打包即桌面应用。
 
+<p align="center">
+  <img src="docs/screenshots/overview.jpg" alt="概览" width="100%" />
+</p>
+
+---
+
+## 界面预览
+
+> 截图来自仓库自带的 mock Docker 引擎（`make mock`），数据是演示用的，不涉及任何真实环境。
+
+**容器**
+
+| 容器列表 | 容器详情（实时资源） |
+| :---: | :---: |
+| <img src="docs/screenshots/containers.jpg" alt="容器列表" /> | <img src="docs/screenshots/container-detail.jpg" alt="容器详情" /> |
+
+新建 / 编辑容器是多分区弹窗。选中网络后，这一行会直接给出该网络的**网段、网关、可填地址范围**，以及已被其它容器占用的地址 —— 配静态 IP 不用再去翻 `docker network inspect`：
+
+<p align="center">
+  <img src="docs/screenshots/container-create-network.jpg" alt="新建容器 · 网络与端口" width="100%" />
+</p>
+
+**镜像**
+
+| 镜像列表 | 镜像详情（逐层构建历史） |
+| :---: | :---: |
+| <img src="docs/screenshots/images.jpg" alt="镜像列表" /> | <img src="docs/screenshots/image-detail.jpg" alt="镜像详情" /> |
+
+Docker 不保存 Dockerfile 原文，所以外部拉取的镜像也能按分层历史**反解析**出语义等价的 Dockerfile（外部镜像几乎全部指令都挂在 `<missing>` 层上，这里一条都不会丢）：
+
+<p align="center">
+  <img src="docs/screenshots/dockerfile-preview.jpg" alt="Dockerfile 反解析预览" width="100%" />
+</p>
+
+**构建 / 网络 / 存储卷**
+
+| 构建镜像 | 网络列表 |
+| :---: | :---: |
+| <img src="docs/screenshots/build.jpg" alt="构建镜像" /> | <img src="docs/screenshots/networks.jpg" alt="网络列表" /> |
+
+| 网络详情（IPAM + 接入容器） | 存储卷 |
+| :---: | :---: |
+| <img src="docs/screenshots/network-detail.jpg" alt="网络详情" /> | <img src="docs/screenshots/volumes.jpg" alt="存储卷" /> |
+
+**系统 / 编排**
+
+| 系统（守护进程参数：生效值 vs 草稿） | 编排（Compose） |
+| :---: | :---: |
+| <img src="docs/screenshots/system.jpg" alt="系统" /> | <img src="docs/screenshots/compose.jpg" alt="编排" /> |
+
+**H5（窄屏自适应）**
+
+| 容器列表 | 概览 |
+| :---: | :---: |
+| <img src="docs/screenshots/mobile-containers.jpg" alt="H5 容器列表" width="300" /> | <img src="docs/screenshots/mobile-overview.jpg" alt="H5 概览" width="300" /> |
+
 ---
 
 ## 特性
@@ -247,6 +303,7 @@ docker-panel/
 │   ├── src/pages/              # 各功能页面
 │   └── src/styles/             # 主题与响应式样式
 ├── desktop/                    # Tauri 桌面端封装
+├── docs/screenshots/           # README 用的页面截图（由脚本生成）
 ├── Dockerfile
 ├── docker-compose.yml
 └── Makefile
@@ -373,6 +430,18 @@ node web/e2e/audit_responsive.mjs http://127.0.0.1:8787 <管理员密码>
   条目数与权限位正确、没有假条目）、下载是流式的（单文件原样、目录 gzip、
   带 `Content-Length`），以及不存在路径返回 404 而不是 502。脚本按当前默认
   集群自适应挑选运行中容器，也可用第 4 个参数显式指定 `hostId`
+
+### 重新生成 README 截图
+
+本文档里的图都由脚本生成，数据来自 mock 引擎（不会脱出真实集群信息）：
+
+```bash
+make mock &                                    # 或已有 mock 在 :2375
+node web/e2e/readme_shots.mjs http://127.0.0.1:8787 <管理员密码>
+```
+
+输出到 `docs/screenshots/`（JPEG，固定视口，合计约 1 MB）。改了界面后重跑一次即可。
+逐页长截图（供人工核对排布）用另一个脚本：`node web/e2e/shots.mjs <url> <password> <width> <outdir>`。
 
 ---
 
