@@ -1,5 +1,11 @@
 # Docker Panel
 
+<p>
+  <img src="https://img.shields.io/badge/version-v0.0.1-blue.svg" alt="版本" />
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="许可" />
+  <img src="https://img.shields.io/badge/Rust-1.82%2B-orange.svg" alt="Rust" />
+</p>
+
 一个支持 **桌面端 / Web / H5** 三端的 Docker 管理面板。
 
 技术栈：**Rust + Tokio + Axum + SQLite**（后端） / **React + Vite + Ant Design**（前端）。
@@ -200,6 +206,9 @@ DP_DATA_DIR=./data DP_ADMIN_PASSWORD='你的强密码' ./target/release/docker-p
 ```
 
 产物为**单个可执行文件**，前端资源已在编译期内嵌，无需额外部署静态文件。
+
+当前版本 **v0.0.1**。预编译产物（Web 单文件二进制、桌面安装包）见
+[Releases](https://github.com/lhstack/docker-panel/releases) 页。
 
 ### 方式三：桌面端
 
