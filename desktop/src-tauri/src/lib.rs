@@ -8,7 +8,6 @@
 use std::net::TcpListener as StdTcpListener;
 
 use panel::Config;
-use tauri::Manager;
 
 /// 挑选一个空闲的本机端口并启动后端服务
 async fn spawn_backend() -> anyhow::Result<u16> {
@@ -55,20 +54,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .setup(move |app| {
-            let handle = app.handle().clone();
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url.clone()))
                 .title("Docker Panel")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(960.0, 640.0)
                 .build()?;
-            let _ = handle;
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("运行 Tauri 应用失败");
-}
-
-#[allow(dead_code)]
-fn unused_manager(_: &tauri::AppHandle) {
-    // 保留 Manager 引用，便于后续扩展托盘、单实例等能力
 }

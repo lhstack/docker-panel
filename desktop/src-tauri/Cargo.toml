@@ -5,6 +5,11 @@ description = "Docker Panel 桌面端"
 edition = "2021"
 rust-version = "1.82"
 
+# 桌面端有自己的依赖树（Tauri + 平台 WebView），不并入外层 workspace：
+# 否则 `cargo build` 会在 Linux 服务器上为了编译面板本体也去拉 webkit2gtk。
+# 独立 workspace 后 `cd desktop && npm run build` 才能正常拿到 metadata。
+[workspace]
+
 [lib]
 name = "docker_panel_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
@@ -15,8 +20,11 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 # 复用同一套后端：桌面端在进程内启动 Axum 服务
 panel = { path = "../../crates/panel" }
-tauri = { version = "2", features = [] }
-tauri-plugin-shell = "2"
+# 内嵌服务直接用 axum::serve 监听上面挑好的回环端口。
+# 版本必须与 panel 内部的 axum 一致（0.8），否则 Router 类型不兼容。
+axum = "0.8"
+tauri = { version = "=2.12.7", features = [] }
+tauri-plugin-shell = "2.6"
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
