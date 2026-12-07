@@ -217,10 +217,27 @@ jobs:
       - name: 列出待发布文件
         run: find dist -type f | sed 's/^/  /'
 
+      - name: 整理产物到 dist 根目录
+        # download-artifact 的 merge-multiple 保留了 artifact 内的相对路径，
+        # 桌面安装包会落在 dist/src-tauri/target/release/bundle/... 或 dist/out/ 下，
+        # 而发布用的是 dist/*.deb 这类 glob，不展平就匹配不到。
+        # 包名里的空格也一并换成下划线，避免下载时的 URL 编码麻烦。
+        run: |
+          set -eu
+          cd dist
+          find . -mindepth 2 -type f -print0 | while IFS= read -r -d '' f; do
+            base=$(basename "$f" | tr ' ' '_')
+            mv "$f" "./$base"
+          done
+          find . -mindepth 1 -type d -empty -delete
+          find . -mindepth 1 -type d -exec rm -rf {} +
+          echo "--- 展平后的文件 ---"
+          ls -la
+
       - name: 生成校验和
         run: |
           cd dist
-          find . -type f ! -name 'SHA256SUMS.txt' -exec sha256sum {} + | sed 's|\./||' > SHA256SUMS.txt
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -exec sha256sum {} + | sed 's|\./||' | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v2
