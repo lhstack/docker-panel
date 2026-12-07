@@ -115,14 +115,16 @@ jobs:
             label: linux-arm64
             args: '--bundles deb'
             rust_target: ''
-          # macOS 用各自架构的原生 runner 打包 dmg，不做跨架构构建
+          # macOS 只产 .app 再自己压 zip。
+          # 不产 dmg：tauri 的 bundle_dmg.sh 依赖 Finder/AppleScript，
+          # 在无 GUI 会话的 runner 上会失败（run 47721397849 的 macos-amd64 就挂在这）。
           - os: macos-15
             label: macos-arm64
-            args: '--bundles dmg'
+            args: '--bundles app'
             rust_target: ''
           - os: macos-15-intel
             label: macos-amd64
-            args: '--bundles dmg'
+            args: '--bundles app'
             rust_target: ''
           - os: windows-latest
             label: windows-amd64
@@ -173,7 +175,19 @@ jobs:
           npm ci --no-audit --no-fund
           npx tauri build ${{ matrix.args }}
 
-      - name: 打包免安装 zip（Windows ARM）
+      - name: 打 mac 免安装 zip
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: desktop
+        run: |
+          set -eu
+          APP="src-tauri/target/release/bundle/macos/Docker Panel.app"
+          test -d "$APP"
+          mkdir -p out
+          # ditto 保留符号链接、扩展属性与资源分叉，是 macOS 上打 .app 的标准做法
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "out/docker-panel-desktop-${{ matrix.label }}.zip"
+
+      - name: 打 windows arm64 免安装 zip
         if: matrix.label == 'windows-arm64'
         shell: bash
         working-directory: desktop
@@ -191,11 +205,9 @@ jobs:
           # 带 target/* 的那几条是给指定 --target 的 macOS 构建用的。
           path: |
             desktop/src-tauri/target/release/bundle/deb/*.deb
-            desktop/src-tauri/target/release/bundle/dmg/*.dmg
             desktop/src-tauri/target/release/bundle/nsis/*.exe
             desktop/src-tauri/target/release/bundle/msi/*.msi
             desktop/src-tauri/target/*/release/bundle/deb/*.deb
-            desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
             desktop/src-tauri/target/*/release/bundle/nsis/*.exe
             desktop/src-tauri/target/*/release/bundle/msi/*.msi
             desktop/out/*.zip
@@ -256,8 +268,11 @@ jobs:
 
             **桌面端安装包**（Tauri，进程内启动同一套后端）
             - Linux：`.deb`（amd64、arm64）
-            - macOS：`.dmg`（Apple Silicon、Intel）
+            - macOS：`.zip`（内含 `Docker Panel.app`，Apple Silicon 与 Intel 各一份）
             - Windows：`.exe`（NSIS，amd64）、`.zip` 免安装（arm64）
+
+            macOS 未提供 dmg：dmg 制作依赖 Finder/AppleScript，在无 GUI 的 CI
+            runner 上不稳定；解压 zip 后把 `Docker Panel.app` 拖进「应用程序」即可。
 
             校验和见 `SHA256SUMS.txt`。
 
@@ -274,7 +289,6 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/*.deb
-            dist/*.dmg
             dist/*.msi
             dist/*.exe
             dist/SHA256SUMS.txt

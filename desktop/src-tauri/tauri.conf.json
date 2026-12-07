@@ -20,7 +20,7 @@
     "active": true,
     "targets": [
       "deb",
-      "dmg",
+      "app",
       "msi",
       "nsis"
     ],
