@@ -128,9 +128,12 @@ jobs:
             label: windows-amd64
             args: '--bundles nsis'
             rust_target: ''
+          # windows-11-arm 上的 tauri CLI 没有 TLS backend，无法下载 NSIS 打包器
+          # （报 "no TLS backend is configured"）。exe 本身能编译成功，
+          # 这里改为 --no-bundle 后自己打免安装 zip。
           - os: windows-11-arm
             label: windows-arm64
-            args: '--bundles nsis'
+            args: '--no-bundle'
             rust_target: ''
     steps:
       - uses: actions/checkout@v4
@@ -170,6 +173,17 @@ jobs:
           npm ci --no-audit --no-fund
           npx tauri build ${{ matrix.args }}
 
+      - name: 打包免安装 zip（Windows ARM）
+        if: matrix.label == 'windows-arm64'
+        shell: bash
+        working-directory: desktop
+        run: |
+          set -eu
+          mkdir -p out
+          cp src-tauri/target/release/docker-panel-desktop.exe out/
+          7z a "out/docker-panel-desktop-windows-arm64.zip" out/docker-panel-desktop.exe
+          rm out/docker-panel-desktop.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.label }}
@@ -184,6 +198,7 @@ jobs:
             desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
             desktop/src-tauri/target/*/release/bundle/nsis/*.exe
             desktop/src-tauri/target/*/release/bundle/msi/*.msi
+            desktop/out/*.zip
           if-no-files-found: warn
 
   # 3) 汇总产物并发布 Release
@@ -225,7 +240,7 @@ jobs:
             **桌面端安装包**（Tauri，进程内启动同一套后端）
             - Linux：`.deb`（amd64、arm64）
             - macOS：`.dmg`（Apple Silicon、Intel）
-            - Windows：`.exe`（NSIS，amd64、arm64）
+            - Windows：`.exe`（NSIS，amd64）、`.zip` 免安装（arm64）
 
             校验和见 `SHA256SUMS.txt`。
 
