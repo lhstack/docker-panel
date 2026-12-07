@@ -47,10 +47,12 @@ export default function App({
   themeMode: ThemeMode;
   onThemeModeChange: (v: ThemeMode) => void;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, desktop } = useAuth();
 
   if (loading) return <FullscreenSpin />;
-  if (!user) return <LoginPage />;
+  // 桌面端后端已免鉴权注入本地管理员，没有登录环节；
+  // 若此时仍拿不到 user（例如后端异常），也不能退回登录页。
+  if (!user && !desktop) return <LoginPage />;
 
   return (
     <Suspense fallback={<FullscreenSpin />}>

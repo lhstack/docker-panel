@@ -1335,3 +1335,92 @@ async fn daemon_draft_renders_and_persists() {
         );
     }
 }
+
+// ---------------- 桌面端免登录 ----------------
+
+/// 桌面模式下任意受保护接口都应直接放行，且以管理员身份操作。
+#[tokio::test]
+async fn desktop_mode_allows_requests_without_token() {
+    let app = setup_with(|c| c.mode = RunMode::Desktop).await;
+
+    // 不依赖 Docker 引擎的接口：桌面模式下必须 200
+    for path in ["/api/users", "/api/settings", "/api/auth/me", "/api/audit"] {
+        let (status, _) = app.call("GET", path, None, None).await;
+        assert_eq!(status, StatusCode::OK, "桌面模式下 {path} 应免鉴权");
+    }
+
+    // 需要 Docker 的接口：没有引擎时会是 502，但绝不能是 401 ——
+    // 断言「没有被鉴权拦下」而不是「一定成功」，避免依赖 mock 引擎。
+    for path in [
+        "/api/containers",
+        "/api/images",
+        "/api/hosts",
+        "/api/overview",
+    ] {
+        let (status, _) = app.call("GET", path, None, None).await;
+        assert_ne!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "桌面模式下 {path} 不应要求鉴权"
+        );
+    }
+}
+
+/// 桌面模式注入的是管理员身份，管理类写操作也应可用。
+#[tokio::test]
+async fn desktop_mode_has_admin_privileges() {
+    let app = setup_with(|c| c.mode = RunMode::Desktop).await;
+
+    let (status, body) = app.call("GET", "/api/auth/me", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["username"], "local");
+    assert_eq!(body["role"], "admin");
+
+    // 只有管理员能读用户列表
+    let (status, _) = app.call("GET", "/api/users", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+/// 桌面模式下不应把隐式身份当成真实用户去改密码。
+#[tokio::test]
+async fn desktop_mode_rejects_password_change() {
+    let app = setup_with(|c| c.mode = RunMode::Desktop).await;
+    let (status, body) = app
+        .call(
+            "POST",
+            "/api/auth/password",
+            None,
+            Some(json!({ "old_password": "admin12345", "new_password": "newpass12345" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body["error"]["message"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("桌面端"));
+}
+
+/// 公开配置要暴露 desktop 标记，前端据此跳过登录页。
+#[tokio::test]
+async fn public_config_reports_desktop_mode() {
+    let server = setup().await;
+    let (_, body) = server.call("GET", "/api/public/config", None, None).await;
+    assert_eq!(body["desktop"], false);
+
+    let desktop = setup_with(|c| c.mode = RunMode::Desktop).await;
+    let (_, body) = desktop.call("GET", "/api/public/config", None, None).await;
+    assert_eq!(body["desktop"], true);
+}
+
+/// 服务端模式必须保持严格的鉴权语义，避免这次改动放开了 Web 端。
+#[tokio::test]
+async fn server_mode_still_requires_token() {
+    let app = setup().await;
+    let (status, _) = app.call("GET", "/api/containers", None, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    // 带上有效 token 后就不再被鉴权拦下
+    let token = app.login("admin", "admin12345").await.expect("登录应成功");
+    let (status, _) = app.call("GET", "/api/users", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK);
+}

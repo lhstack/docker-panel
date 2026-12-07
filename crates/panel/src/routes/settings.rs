@@ -45,6 +45,8 @@ pub async fn public_config(State(state): State<AppState>) -> ApiResult<Json<serd
         "version": env!("CARGO_PKG_VERSION"),
         "default_theme": default_theme,
         "login_notice": login_notice.filter(|s| !s.trim().is_empty()),
+        // 桌面端免登录：前端据此跳过登录页、隐藏「退出登录」
+        "desktop": state.config.is_desktop(),
     })))
 }
 

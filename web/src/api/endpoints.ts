@@ -319,6 +319,8 @@ export interface PublicConfig {
   default_theme?: 'light' | 'dark' | 'system' | null;
   /** 登录页公告，未设置时为 null */
   login_notice?: string | null;
+  /** 桌面端免登录模式：前端据此跳过登录页 */
+  desktop?: boolean;
 }
 
 export const publicApi = {

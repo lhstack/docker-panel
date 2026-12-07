@@ -151,6 +151,16 @@ pub async fn logout(
 }
 
 pub async fn me(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<UserProfile>> {
+    // 桌面端的隐式身份在 users 表里没有对应行，直接用构造好的资料返回。
+    if user.is_local_admin() {
+        return Ok(Json(UserProfile {
+            id: user.id,
+            username: user.username.clone(),
+            display_name: Some("本机用户".into()),
+            role: user.role.as_str().to_string(),
+            last_login_at: None,
+        }));
+    }
     let u = sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = ?")
         .bind(user.id)
         .fetch_optional(&state.db)
@@ -164,6 +174,10 @@ pub async fn change_password(
     user: AuthUser,
     Json(req): Json<ChangePasswordReq>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    // 桌面端没有登录概念，不存在「当前密码」可改，直接告知不需要。
+    if user.is_local_admin() {
+        return Err(ApiError::BadRequest("桌面端免登录，无需修改密码".into()));
+    }
     if req.new_password.len() < 8 {
         return Err(ApiError::BadRequest("新密码至少 8 位".into()));
     }

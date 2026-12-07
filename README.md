@@ -214,6 +214,9 @@ DP_DATA_DIR=./data DP_ADMIN_PASSWORD='你的强密码' ./target/release/docker-p
 
 桌面端在进程内启动同一套后端服务（仅监听 `127.0.0.1` 随机端口），再用系统 WebView 加载。
 
+**桌面端不需要登录**：服务只监听本机回环地址、由你自己启动，因此后端会直接注入一个
+本地管理员身份，打开即用，也没有「退出登录」。Web / 服务端模式仍然强制登录。
+
 ```bash
 cd desktop
 npm install
@@ -351,10 +354,13 @@ docker-panel/
 
 所有接口以 `/api` 为前缀，除 `POST /api/auth/login`、`GET /api/health`、`GET /api/public/config` 外均需 `Authorization: Bearer <token>`。
 
+> 例外：`DP_MODE=desktop` 时后端会跳过鉴权，直接以本地管理员身份处理请求
+> （含 WebSocket / SSE 的 `?token=` 通道）。服务端模式不受影响。
+
 | 分组 | 端点 |
 | --- | --- |
 | 认证 | `POST /auth/login` `POST /auth/logout` `GET /auth/me` `POST /auth/password` |
-| 公开 | `GET /public/config`（站点名称/版本/默认主题/登录公告，无需鉴权） |
+| 公开 | `GET /public/config`（站点名称/版本/默认主题/登录公告/是否桌面端，无需鉴权） |
 | 概览 | `GET /overview` `GET /overview/trend` |
 | 集群 | `GET/POST /hosts` `PUT/DELETE /hosts/:id` `POST /hosts/:id/test` |
 | 容器 | `GET/POST /containers` `GET/DELETE /containers/:id` `POST /containers/:id/action` |

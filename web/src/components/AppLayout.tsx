@@ -92,7 +92,7 @@ export default function AppLayout({
   themeMode: ThemeMode;
   onThemeModeChange: (v: ThemeMode) => void;
 }) {
-  const { user, logout, canAdmin } = useAuth();
+  const { user, logout, canAdmin, desktop } = useAuth();
   const { siteName } = useSite();
   const { isMobile } = useBreakpoint();
   const navigate = useNavigate();
@@ -144,7 +144,10 @@ export default function AppLayout({
       },
       { type: 'divider' as const },
       { key: 'settings', label: '账号设置', icon: <SettingOutlined /> },
-      { key: 'logout', label: '退出登录', icon: <LogoutOutlined />, danger: true },
+      // 桌面端免登录，没有可登出的会话，不必显示这一项
+      ...(desktop
+        ? []
+        : [{ key: 'logout', label: '退出登录', icon: <LogoutOutlined />, danger: true }]),
     ],
     onClick: ({ key }: { key: string }) => {
       if (key === 'logout') void logout();

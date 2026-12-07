@@ -11,6 +11,13 @@ use serde::{Deserialize, Serialize};
 use crate::error::ApiError;
 use crate::state::AppState;
 
+/// 桌面端隐式管理员的固定身份。
+///
+/// 用负数 id 与真实用户区分：`users` 表自增主键从 1 开始，不会撞号；
+/// 审计日志写这个 id 也能明确看出是「本机桌面端」而非某个登录用户。
+pub const LOCAL_ADMIN_ID: i64 = -1;
+pub const LOCAL_ADMIN_NAME: &str = "local";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
@@ -65,8 +72,28 @@ pub struct AuthUser {
 }
 
 impl AuthUser {
+    /// 桌面端使用的隐式本地管理员身份。
+    ///
+    /// 只有在 `is_desktop()` 为真时才会被注入，服务端模式永远不会走到这里。
+    pub fn local_admin() -> Self {
+        Self {
+            id: LOCAL_ADMIN_ID,
+            username: LOCAL_ADMIN_NAME.into(),
+            role: Role::Admin,
+        }
+    }
+
+    /// 是否为桌面端隐式身份（审计日志里据此区分「谁操作的」）
+    pub fn is_local_admin(&self) -> bool {
+        self.id == LOCAL_ADMIN_ID && self.username == LOCAL_ADMIN_NAME
+    }
+
     /// 从 URL query 中的 token 认证（WebSocket / EventSource 无法自定义请求头时使用）。
     pub async fn from_query(state: &AppState, token: Option<&str>) -> Result<Self, ApiError> {
+        // 桌面端免登录，WebSocket / SSE 与普通请求保持一致
+        if state.config.is_desktop() {
+            return Ok(state.local_admin());
+        }
         let token = token.ok_or(ApiError::Unauthorized)?;
         let claims = verify_token(&state.secret, token)?;
         Ok(AuthUser {
@@ -100,6 +127,13 @@ impl FromRequestParts<AppState> for AuthUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
+        // 桌面端免登录：服务只监听 127.0.0.1 的随机端口，且由本机用户自己启动，
+        // 登录在这一场景下只是多余的摩擦。这里直接注入一个隐式管理员身份，
+        // 使所有 handler 的权限判断（can_operate / can_admin）自然通过。
+        if state.config.is_desktop() {
+            return Ok(state.local_admin());
+        }
+
         // 优先读取 Authorization 头；WebSocket 等场景回退到 query token
         let token = parts
             .headers

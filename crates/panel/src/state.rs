@@ -75,6 +75,14 @@ impl AppState {
         value as u64
     }
 
+    /// 桌面端的隐式本地管理员身份。
+    ///
+    /// 只在 `is_desktop()` 为真时被 `AuthUser` 的 extractor 注入，
+    /// 服务端模式永远不会调用它。见 `crate::auth::AuthUser::local_admin`。
+    pub fn local_admin(&self) -> crate::auth::AuthUser {
+        crate::auth::AuthUser::local_admin()
+    }
+
     /// 设置变更后使超时缓存失效（由 settings 路由调用）。
     pub async fn invalidate_settings_memo(&self) {
         *self.settings_memo.lock().await = None;
