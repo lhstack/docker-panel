@@ -244,9 +244,20 @@ npm run build    # 打包安装包
 
 **1）提示「Docker Panel 已损坏，无法打开，你应该将它移到废纸篓」**
 
-这不是真的文件损坏，而是 Gatekeeper 的隔离属性（quarantine）在作祟：从浏览器 / 网盘下载的
-`.app` 会被打上 `com.apple.quarantine` 标记，而本项目没有（也无法免费拥有）Apple 开发者
-证书做公证（notarization），于是系统直接拒绝启动。两种等价的处理方式：
+先别急，这句话在未公证的应用上有两种完全不同的成因，处理方式也不同：
+
+| 成因 | `codesign -dv` 表现 | 能否用 `xattr` 修 |
+| --- | --- | --- |
+| ① 下载时被加了隔离属性（quarantine） | `Signature=adhoc`（有签名） | ✅ 能 |
+| ② **`.app` 本身没有签名** | 报 `code object is not signed at all` | ❌ 不能 |
+
+**v0.0.1 及更早的桌面包属于 ②** —— 打包时没有执行 `codesign`，bundle 里根本没有
+`_CodeSignature/CodeResources`。macOS 校验 bundle 签名失败时，报的正是「已损坏」
+（而不是「无法验证开发者」），此时 `xattr -dr com.apple.quarantine` 只能去掉隔离属性，
+修不了「无签名」，所以你执行完命令依然打不开。
+
+**v0.0.2 起的包已在 CI 里做 ad-hoc 签名**（`codesign --force --deep --sign -`），
+属于情况 ①，`xattr` 就能直接解决：
 
 ```bash
 # 方式 A：只对这一个 App 去掉隔离属性（推荐，最小影响）
@@ -256,12 +267,15 @@ xattr -dr com.apple.quarantine /Applications/Docker\ Panel.app
 # 「隐私与安全性」→ 底部找到被拦下的 Docker Panel →「仍要打开」
 ```
 
-从 zip 解压后如果仍然打不开，先执行一次方式 A，再双击。命令行验证签名状态：
+先自查是哪种情况（拿 v0.0.2 的包时应当看到 `Signature=adhoc`）：
 
 ```bash
-codesign -dv --verbose=2 /Applications/Docker\ Panel.app   # ad-hoc 签名，Signature=adhoc
+codesign -dv --verbose=2 /Applications/Docker\ Panel.app   # 有输出 = 已签名；报 not signed = 包太旧
 spctl -a -vv /Applications/Docker\ Panel.app               # 被拒是预期行为，属未公证
 ```
+
+> 注意路径：从 zip 解压后如果应用还躺在「下载」文件夹里，上面的命令要指向真实路径；
+> 用 v0.0.2 的 `.dmg` 安装则是拖进「应用程序」，路径就是 `/Applications/Docker Panel.app`。
 
 **2）桌面端 / Web 页面能打开，但连不上局域网里的 Docker（192.168.x.x:2375 连接失败）**
 
@@ -271,11 +285,20 @@ macOS 14 (Sonoma) 起，「访问局域网」是**独立的隐私权限**，而�
 - 面板里同一条地址却报连接错误，服务端日志是 `hyper legacy client: client error (Connect)`
 
 原因是终端早就拿到过自己的局域网授权，而新下载的 App（以及它内嵌的服务进程）还是一个
-「未授权的新应用」，所有出站到内网地址的连接会被系统在 socket 层拒掉。处理步骤如下：
+「未授权的新应用」，所有出站到内网地址的连接会被系统在 socket 层拒掉。
+
+处理步骤如下：
 
 1. 打开 App 让它发起一次连接（失败也没关系，这是为了让系统登记这个应用）；
 2. 打开「系统设置 → 隐私与安全性 → **本地网络**」，在列表里找到 **Docker Panel** 并打开开关；
 3. **完全退出 App 再重新打开**（切到后台不算，权限只在进程启动时生效）。
+
+**关键前提：应用必须有稳定签名，否则第 2 步的授权存不住。**
+
+tccd（隐私权限数据库）是按**代码签名标识**记账的：无签名或每次构建 hash 都变的
+应用，系统每次都当成陌生程序，你在列表里打开的开关会被当成历史上某个旧程序的记录，
+新进程享受不到 —— 表现就是「明明已允许本地网络、终端也能直连，桌面端还是连不上」。
+这正是 v0.0.1 桌面包的情况；v0.0.2 起改为 ad-hoc 签名后，标识稳定，授权才能生效。
 
 如果列表里根本找不到 Docker Panel，通常是系统还没记录到这个应用，可尝试：
 
@@ -292,6 +315,8 @@ tccutil reset LocalNetwork 2>/dev/null || true
 > 局域网地址时走的是同一个 TCC 判定。终端里能连、`./docker-panel` 起在后台就有的连接失败，
 > 多半是它还没有被授权——在「本地网络」列表里找到对应的终端/启动器（通过终端启动时
 > 归属的是那个终端 App）并打开开关，或改为在终端前台直接运行并以该终端身份授权。
+> 另外，从网上下载的**未签名二进制**首次运行会被 Gatekeeper 拦下，需 `xattr -d com.apple.quarantine`
+> 后才能启动（tar.gz 里的文件同样带隔离属性），这与本地编译出的二进制行为不同。
 
 **3）把面板跑在 Docker 里，却连不上宿主机的 Docker**
 

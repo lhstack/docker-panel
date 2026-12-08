@@ -181,16 +181,17 @@ fn connect(
                     .ok_or_else(|| ApiError::BadRequest(format!("未找到 {dir}/cert.pem")))?;
                 let key = first_existing(&[p.join("key.pem")])
                     .ok_or_else(|| ApiError::BadRequest(format!("未找到 {dir}/key.pem")))?;
+                // 统一走 `ApiError::from`：它会把 bollard 那句
+                // "hyper legacy client: client error (Connect)" 翻译成可诊断的提示
+                // （含 macOS 本地网络授权的排查方向）。直接 `e.to_string()` 会绕过
+                // 这层翻译，用户看到的就还是原始报错。
                 Docker::connect_with_ssl(&addr, &key, &cert, &ca, timeout_s, version)
-                    .map_err(|e| ApiError::Docker(e.to_string()))
+                    .map_err(ApiError::from)
             } else {
-                Docker::connect_with_http(&addr, timeout_s, version)
-                    .map_err(|e| ApiError::Docker(e.to_string()))
+                Docker::connect_with_http(&addr, timeout_s, version).map_err(ApiError::from)
             }
         }
-        _ => {
-            connect_local(address, timeout_s, version).map_err(|e| ApiError::Docker(e.to_string()))
-        }
+        _ => connect_local(address, timeout_s, version).map_err(ApiError::from),
     }
 }
 

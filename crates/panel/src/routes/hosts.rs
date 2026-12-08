@@ -443,10 +443,9 @@ pub async fn test(
     let started = Instant::now();
     let res = async {
         let docker = crate::docker::client_for(&state, &host).await?;
-        let v = docker
-            .version()
-            .await
-            .map_err(|e| ApiError::Docker(e.to_string()))?;
+        // 走 `ApiError::from` 而不是 `e.to_string()`，让 human_docker_error
+        // 的翻译生效；探活是用户最常看到的报错入口，裸消息最误导人。
+        let v = docker.version().await.map_err(ApiError::from)?;
         Ok::<_, ApiError>(format!(
             "{}.{}",
             v.version.as_deref().unwrap_or("?"),
