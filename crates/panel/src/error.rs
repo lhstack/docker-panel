@@ -132,6 +132,22 @@ fn human_docker_error(e: &bollard::errors::Error) -> String {
             status_code,
             message,
         } => format!("({status_code}) {message}"),
+        // 连接层面的失败（地址不可达 / 被系统拦下）bollard 只会给一句
+        // "hyper legacy client: client error (Connect)"，对排障毫无帮助。
+        // 这里补上可能的原因：最常见的就是 macOS 14+ 的「本地网络」隐私权限
+        // —— 终端能连、面板内徽的服务进程连不上，就是它。
+        bollard::errors::Error::HyperLegacyError { err } => format!(
+            "无法连接到 Docker 守护进程（{err}）。请确认地址与端口可达、守护进程已开启 TCP 监听；\
+             macOS 14+ 还需在「系统设置 → 隐私与安全性 → 本地网络」中授权本应用（终端里的 \
+             curl 正常、面板却报 Connect 失败，基本就是这个原因）"
+        ),
+        bollard::errors::Error::RequestTimeoutError => {
+            "连接 Docker 守护进程超时：地址可达但没有响应，检查是不是项目防火墙/安保组挡了端口"
+                .into()
+        }
+        bollard::errors::Error::SocketNotFoundError(path) => {
+            format!("找不到 Docker socket：{path}（容器里部署时记得挂载 /var/run/docker.sock）")
+        }
         other => other.to_string(),
     }
 }

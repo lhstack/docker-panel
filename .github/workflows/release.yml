@@ -53,13 +53,20 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # CLI 技能包要求 Node >= 22（内置 fetch / WebSocket），CI 里要跑它的冒烟测试
+          node-version: '22'
 
       # 每个 matrix 作业独立运行，前端各自构建一次（约 15 秒）
       - name: 构建前端产物
         run: |
           npm --prefix web ci --no-audit --no-fund
           npm --prefix web run build
+
+      # 技能包 CLI 的参数解析 / 命令表 / 文档一致性回归。
+      # 只在一个 matrix 上跑（内容与平台无关），省掉其余 5 个作业的重复开销。
+      - name: 技能包 CLI 冒烟回归
+        if: matrix.archive == 'docker-panel-linux-amd64'
+        run: node skills/docker-panel/test/cli_smoke.mjs
 
       - uses: dtolnay/rust-toolchain@stable
         with:

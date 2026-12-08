@@ -1,6 +1,6 @@
 [package]
 name = "docker-panel-desktop"
-version = "0.0.1"
+version = "0.0.2"
 description = "Docker Panel 桌面端"
 edition = "2021"
 rust-version = "1.82"

@@ -17,6 +17,7 @@ import {
 } from 'antd';
 import { LockOutlined, SaveOutlined } from '@ant-design/icons';
 import { authApi, settingsApi } from '../api/endpoints';
+import SkillsCard from '../components/SkillsCard';
 import { useAuth } from '../contexts/AuthContext';
 import { useSite } from '../contexts/SiteContext';
 import { useBreakpoint } from '../hooks/useBreakpoint';
@@ -39,6 +40,7 @@ export default function SettingsPage() {
         items={[
           { key: 'account', label: '账号', children: <AccountTab /> },
           ...(canAdmin ? [{ key: 'system', label: '系统设置', children: <SystemTab /> }] : []),
+          { key: 'skills', label: 'Skills', children: <SkillsCard /> },
           {
             key: 'about',
             label: '关于',

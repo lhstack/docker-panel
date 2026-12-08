@@ -32,6 +32,7 @@ import type {
   PullTask,
   SystemInfo,
   TrendPoint,
+  SkillsAccess,
   UserProfile,
   Volume,
   VolumeCreatePayload,
@@ -330,4 +331,9 @@ export const publicApi = {
 export const settingsApi = {
   get: () => api.get<Record<string, string>>('/settings'),
   update: (values: Record<string, string>) => api.put<Record<string, string>>('/settings', { values }),
+};
+
+export const skillsApi = {
+  access: () => api.get<SkillsAccess>('/skills/access'),
+  refresh: () => api.post<SkillsAccess>('/skills/access/refresh'),
 };

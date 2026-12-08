@@ -28,6 +28,7 @@ use tower_http::cors::CorsLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::trace::TraceLayer;
 
+use crate::skills;
 use crate::state::AppState;
 
 pub fn api_router() -> Router<AppState> {
@@ -140,7 +141,10 @@ pub fn api_router() -> Router<AppState> {
         .route("/users", get(users::list).post(users::create))
         .route("/users/{id}", put(users::update).delete(users::remove))
         // 设置
-        .route("/settings", get(settings::list).put(settings::update));
+        .route("/settings", get(settings::list).put(settings::update))
+        // 技能包直连（只读）
+        .route("/skills/access", get(skills::access))
+        .route("/skills/access/refresh", post(skills::refresh));
 
     // 常规接口：请求体上限 2MB
     let regular = Router::new()

@@ -1424,3 +1424,195 @@ async fn server_mode_still_requires_token() {
     let (status, _) = app.call("GET", "/api/users", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK);
 }
+
+// ---------- 技能包直连 ----------
+
+impl TestApp {
+    /// 直接拿原始响应（技能包是 Markdown / zip，不是 JSON）。
+    async fn raw(
+        &self,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+    ) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+        let mut builder = Request::builder().method(method).uri(path);
+        if let Some(t) = token {
+            builder = builder.header("authorization", format!("Bearer {t}"));
+        }
+        let res = self
+            .router
+            .clone()
+            .oneshot(builder.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = res.status();
+        let headers = res.headers().clone();
+        let bytes = axum::body::to_bytes(res.into_body(), 8 * 1024 * 1024)
+            .await
+            .unwrap()
+            .to_vec();
+        (status, headers, bytes)
+    }
+}
+
+#[tokio::test]
+async fn skills_access_requires_login() {
+    let app = setup().await;
+    let (status, _) = app.call("GET", "/api/skills/access", None, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn skills_access_issues_readonly_token() {
+    let app = setup().await;
+    let token = app.login("admin", "admin12345").await.expect("登录应成功");
+    let (status, body) = app
+        .call("GET", "/api/skills/access", Some(&token), None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let skill_token = body["token"].as_str().expect("token").to_string();
+    assert!(!skill_token.is_empty());
+    let files = body["files"].as_array().expect("files");
+    assert!(files.iter().any(|f| f == "SKILL.md"));
+    assert!(files
+        .iter()
+        .any(|f| f.as_str().unwrap_or("").starts_with("references/")));
+    assert!(files
+        .iter()
+        .any(|f| f.as_str().unwrap_or("").starts_with("cli/")));
+
+    // 只读令牌本身不能调管理接口
+    let (status, _) = app
+        .call("GET", "/api/hosts", Some(&skill_token), None)
+        .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn skills_files_are_served_without_login() {
+    let app = setup().await;
+    let token = app.login("admin", "admin12345").await.expect("登录应成功");
+    let (_, body) = app
+        .call("GET", "/api/skills/access", Some(&token), None)
+        .await;
+    let skill_token = body["token"].as_str().unwrap().to_string();
+
+    let (status, headers, bytes) = app
+        .raw("GET", &format!("/skills/{skill_token}/SKILL.md"), None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .starts_with("text/markdown"));
+    let text = String::from_utf8(bytes).unwrap();
+    assert!(text.contains("docker-panel"));
+    assert!(text.contains("references/"));
+
+    // 子目录文件
+    let (status, _, bytes) = app
+        .raw(
+            "GET",
+            &format!("/skills/{skill_token}/references/hosts.md"),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(String::from_utf8(bytes).unwrap().contains("hosts"));
+
+    // 打包下载
+    let (status, headers, bytes) = app
+        .raw(
+            "GET",
+            &format!("/skills/{skill_token}/docker-panel-skill.zip"),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        headers
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default(),
+        "application/zip"
+    );
+    // zip 魔数 PK\x03\x04
+    assert_eq!(&bytes[..2], b"PK");
+
+    // 目录索引与补斜杠
+    let (status, _, bytes) = app
+        .raw("GET", &format!("/skills/{skill_token}/"), None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(String::from_utf8(bytes).unwrap().contains("SKILL.md"));
+
+    let (status, headers, _) = app
+        .raw("GET", &format!("/skills/{skill_token}"), None)
+        .await;
+    assert_eq!(status, StatusCode::MOVED_PERMANENTLY);
+    assert_eq!(
+        headers
+            .get(axum::http::header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default(),
+        format!("/skills/{skill_token}/")
+    );
+}
+
+#[tokio::test]
+async fn unknown_skill_token_is_gone() {
+    let app = setup().await;
+    let (status, _, bytes) = app.raw("GET", "/skills/deadbeef/SKILL.md", None).await;
+    assert_eq!(status, StatusCode::GONE);
+    assert!(String::from_utf8(bytes).unwrap().contains("令牌"));
+}
+
+#[tokio::test]
+async fn skills_refresh_invalidates_old_token() {
+    let app = setup().await;
+    let token = app.login("admin", "admin12345").await.expect("登录应成功");
+    let (_, first) = app
+        .call("GET", "/api/skills/access", Some(&token), None)
+        .await;
+    let old_token = first["token"].as_str().unwrap().to_string();
+
+    let (status, second) = app
+        .call("POST", "/api/skills/access/refresh", Some(&token), None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let new_token = second["token"].as_str().unwrap().to_string();
+    assert_ne!(old_token, new_token);
+
+    let (status, _, _) = app
+        .raw("GET", &format!("/skills/{old_token}/SKILL.md"), None)
+        .await;
+    assert_eq!(status, StatusCode::GONE, "刷新后旧链接必须失效");
+
+    let (status, _, _) = app
+        .raw("GET", &format!("/skills/{new_token}/SKILL.md"), None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn skills_path_traversal_is_rejected() {
+    let app = setup().await;
+    let token = app.login("admin", "admin12345").await.expect("登录应成功");
+    let (_, body) = app
+        .call("GET", "/api/skills/access", Some(&token), None)
+        .await;
+    let skill_token = body["token"].as_str().unwrap().to_string();
+    let (status, _, _) = app
+        .raw(
+            "GET",
+            &format!("/skills/{skill_token}/..%2F..%2FCargo.toml"),
+            None,
+        )
+        .await;
+    assert!(
+        status == StatusCode::BAD_REQUEST || status == StatusCode::NOT_FOUND,
+        "可疑路径应被拒绝，实际 {status}"
+    );
+}

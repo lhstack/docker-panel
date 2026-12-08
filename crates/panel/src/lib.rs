@@ -13,6 +13,7 @@ pub mod pulls;
 pub mod ratelimit;
 pub mod routes;
 pub mod shells;
+pub mod skills;
 pub mod state;
 pub mod tasks;
 
@@ -31,6 +32,9 @@ pub fn build_router(state: AppState) -> Router {
 
     Router::new()
         .merge(routes::api_router())
+        // 技能包直连：`/skills/{token}/...` 用独立只读令牌鉴权，不走登录态。
+        // 必须挂在 API 路由之外，且不能落在 `/api` 前缀下（那是登录鉴权域）。
+        .merge(skills::router())
         .fallback(move |uri: axum::http::Uri| {
             let dir = static_dir.clone();
             async move {

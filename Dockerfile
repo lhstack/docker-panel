@@ -14,6 +14,7 @@ RUN apk add --no-cache musl-dev sqlite-dev openssl-dev pkgconf perl
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
+COPY skills/ ./skills/
 # 使用阶段 1 的前端产物，rust-embed 会在编译期打包进二进制
 COPY --from=web /app/web/dist ./web/dist
 RUN cargo build --release -p panel --target x86_64-unknown-linux-musl \

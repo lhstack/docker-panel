@@ -687,3 +687,15 @@ export interface BuildSummary {
   failed: number;
   results: BuildHostResult[];
 }
+
+/** 技能包直连信息（与后端 skills::AccessInfo 一一对应）。 */
+export interface SkillsAccess {
+  base_url: string;
+  files_url: string;
+  zip_url: string;
+  token: string;
+  expires_at: number;
+  ttl_hours: number;
+  files: string[];
+  desktop: boolean;
+}

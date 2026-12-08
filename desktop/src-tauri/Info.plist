@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  桌面端 Info.plist 覆盖项（Tauri v2 会把它与自动生成的 plist 合并）。
+
+  这里解决 macOS 上的两类「打不开 / 连不上」，两者现象很像但成因不同：
+
+  1) 本地网络（Local Network）隐私权限
+  macOS 14 (Sonoma) 起，「访问局域网」是独立的隐私权限：应用（包括它内嵌的
+  后端进程）去连 192.168.x.x / 10.x 这类地址时，系统会拦下请求，表现是
+  连接直接被拒（hyper 报 `Connect`），而同一台机器上的终端却完全正常 ——
+  因为终端早就拿到了自己的授权。没有 NSLocalNetworkUsageDescription 的
+  应用不会出现在「隐私与安全性 → 本地网络」列表里，也就无法授权，只能看到
+  莫名其妙的连接失败。这里补上这段说明，系统才会弹出授权请求。
+
+  2) ATS（App Transport Security）
+  桌面端窗口加载的是 http://127.0.0.1:<随机端口>，面板内部的前端资源、
+  /api、WebSocket、以及「设置 → Skills」里那些同源直连链接都是明文 http。
+  WKWebView 的请求同样受 ATS 管，未声明例外时 macOS 可能直接拒绝加载
+  （用户侧看到的就是「应用窗口空白 / 点链接没反应」）。
+  NSAllowsLocalNetworking 只放开回环与私有网段，不影响外网请求的 HTTPS 强制。
+-->
+<plist version="1.0">
+<dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Docker Panel 需要访问局域网内的 Docker 守护进程（如 192.168.x.x:2375 / 2376），以便管理远端的容器、镜像与存储卷。</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+    <!-- 局域网发现：Docker 守护进程一般不靠 Bonjour，但列表要留空占位，
+         否则部分系统版本不会触发上面的授权弹窗。 -->
+    <key>NSBonjourServices</key>
+    <array/>
+    <!-- 允许在「关于」与错误提示里使用非英语文案 -->
+    <key>CFBundleAllowMixedLocalizations</key>
+    <true/>
+</dict>
+</plist>

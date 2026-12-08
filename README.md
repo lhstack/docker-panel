@@ -1,7 +1,7 @@
 # Docker Panel
 
 <p>
-  <img src="https://img.shields.io/badge/version-v0.0.1-blue.svg" alt="版本" />
+  <img src="https://img.shields.io/badge/version-v0.0.2-blue.svg" alt="版本" />
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="许可" />
   <img src="https://img.shields.io/badge/Rust-1.82%2B-orange.svg" alt="Rust" />
 </p>
@@ -179,6 +179,14 @@ Docker 不保存 Dockerfile 原文，所以外部拉取的镜像也能按分层�
 - 登录失败、越权操作均记录来源与结果
 - 首次启动自动生成随机管理员密码并打印到日志
 
+**技能包（Skills）+ CLI**
+- 面板内置一份自描述技能包：`SKILL.md`（简介 + 命令索引 + CLI 用法）、`references/`（子命令详解）、`cli/`
+- 自带**单文件、零依赖的 Node CLI**（84 个子命令，覆盖平台全部能力，仅排除「修改自己的密码」），
+  不需要装 npm 包，也不需要 `docker` 命令或 socket 权限
+- 面板「设置 → Skills」页给出**只读直连链接**（含访问端口与令牌），可复制、可一键刷新；
+  `/skills/<令牌>/` 是目录索引，单个文件可直接 `curl`，也能整包下载 zip
+- 令牌 24 字节随机、默认 720 小时有效，任意登录用户可读，只有管理员能刷新；刷新即吊销旧链接
+
 ---
 
 ## 快速开始
@@ -207,7 +215,7 @@ DP_DATA_DIR=./data DP_ADMIN_PASSWORD='你的强密码' ./target/release/docker-p
 
 产物为**单个可执行文件**，前端资源已在编译期内嵌，无需额外部署静态文件。
 
-当前版本 **v0.0.1**。预编译产物（Web 单文件二进制、桌面安装包）见
+当前版本 **v0.0.2**。预编译产物（Web 单文件二进制、桌面安装包）见
 [Releases](https://github.com/lhstack/docker-panel/releases) 页。
 
 ### 方式三：桌面端
@@ -231,6 +239,64 @@ npm run build    # 打包安装包
 | Debian/Ubuntu | `libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev` |
 | macOS | `xcode-select --install` |
 | Windows | 安装 WebView2（Win11 自带）+ MSVC 工具链 |
+
+### macOS 常见问题
+
+**1）提示「Docker Panel 已损坏，无法打开，你应该将它移到废纸篓」**
+
+这不是真的文件损坏，而是 Gatekeeper 的隔离属性（quarantine）在作祟：从浏览器 / 网盘下载的
+`.app` 会被打上 `com.apple.quarantine` 标记，而本项目没有（也无法免费拥有）Apple 开发者
+证书做公证（notarization），于是系统直接拒绝启动。两种等价的处理方式：
+
+```bash
+# 方式 A：只对这一个 App 去掉隔离属性（推荐，最小影响）
+xattr -dr com.apple.quarantine /Applications/Docker\ Panel.app
+
+# 方式 B：系统设置里放行
+# 「隐私与安全性」→ 底部找到被拦下的 Docker Panel →「仍要打开」
+```
+
+从 zip 解压后如果仍然打不开，先执行一次方式 A，再双击。命令行验证签名状态：
+
+```bash
+codesign -dv --verbose=2 /Applications/Docker\ Panel.app   # ad-hoc 签名，Signature=adhoc
+spctl -a -vv /Applications/Docker\ Panel.app               # 被拒是预期行为，属未公证
+```
+
+**2）桌面端 / Web 页面能打开，但连不上局域网里的 Docker（192.168.x.x:2375 连接失败）**
+
+macOS 14 (Sonoma) 起，「访问局域网」是**独立的隐私权限**，而不是跟着防火墙走的。表现很有迷惑性：
+
+- 在终端里 `curl http://192.168.1.25:2375/version` 完全正常
+- 面板里同一条地址却报连接错误，服务端日志是 `hyper legacy client: client error (Connect)`
+
+原因是终端早就拿到过自己的局域网授权，而新下载的 App（以及它内嵌的服务进程）还是一个
+「未授权的新应用」，所有出站到内网地址的连接会被系统在 socket 层拒掉。处理步骤如下：
+
+1. 打开 App 让它发起一次连接（失败也没关系，这是为了让系统登记这个应用）；
+2. 打开「系统设置 → 隐私与安全性 → **本地网络**」，在列表里找到 **Docker Panel** 并打开开关；
+3. **完全退出 App 再重新打开**（切到后台不算，权限只在进程启动时生效）。
+
+如果列表里根本找不到 Docker Panel，通常是系统还没记录到这个应用，可尝试：
+
+```bash
+# 重置这条隐私记录的缓存，然后重新打开 App 触发一次授权弹窗
+tccutil reset LocalNetwork 2>/dev/null || true
+```
+
+> 本项目已在 `desktop/src-tauri/Info.plist` 中声明 `NSLocalNetworkUsageDescription`，
+> 系统才会弹出授权请求、应用才会出现在上面的列表里。用旧版本打出的包没有这条声明，
+> 表现为「列表里没有它、连接永远失败」，升级到 v0.0.2 及以后的包即可。
+>
+> **单文件二进制（Web 版）同样受这条隐私权限约束**：它以命令行进程方式启动，出站到
+> 局域网地址时走的是同一个 TCC 判定。终端里能连、`./docker-panel` 起在后台就有的连接失败，
+> 多半是它还没有被授权——在「本地网络」列表里找到对应的终端/启动器（通过终端启动时
+> 归属的是那个终端 App）并打开开关，或改为在终端前台直接运行并以该终端身份授权。
+
+**3）把面板跑在 Docker 里，却连不上宿主机的 Docker**
+
+与上面无关，属于挂载/网络问题：确认 socket 已挂载（`-v /var/run/docker.sock:/var/run/docker.sock`），
+或改用 `host.docker.internal` 这类宿主机别名（Linux 需 `--add-host=host.docker.internal:host-gateway`）。
 
 ---
 
@@ -392,6 +458,33 @@ docker-panel/
 服务端 → 客户端：二进制帧为终端原始输出，文本帧为控制消息（`ready` / `pong` / `exit` / `error`）。
 
 由于浏览器 WebSocket 无法自定义请求头，鉴权通过 `?token=<JWT>` 传递。
+
+### 技能包（Skills）
+
+面板内置一份技能包，服务端已编译进二进制，也能通过只读直连地址取用
+（地址里的端口就是面板自己的端口，令牌代替登录态）：
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /api/skills/access` | 当前直连地址 / 令牌 / 过期时间 / 文件清单（任意登录用户） |
+| `POST /api/skills/access/refresh` | 重新生成令牌，旧链接立即失效（仅管理员） |
+| `GET /skills/<token>/` | 技能包目录索引（HTML，可直接在浏览器打开） |
+| `GET /skills/<token>/<相对路径>` | 单文件原文（`SKILL.md` / `references/*.md` / `cli/docker-panel.mjs`） |
+| `GET /skills/<token>/docker-panel-skill.zip` | 整包下载 |
+
+这些 `/skills/...` 路径**不经过登录态鉴权**，令牌本身就是凭据，因此不要贴到公开地方；
+令牌默认 720 小时过期，刷新即换新。给别的机器 / 别的 Agent 分发时：
+
+```bash
+curl -fsSL "http://<面板>/skills/<令牌>/SKILL.md"
+curl -fsSL "http://<面板>/skills/<令牌>/cli/docker-panel.mjs" -o docker-panel.mjs
+curl -fsSL "http://<面板>/skills/<令牌>/docker-panel-skill.zip" -o skill.zip
+```
+
+CLI 用 Node.js 编写（>= 22，零依赖），用面板自己的 REST API 操作，覆盖容器的创建/启停/
+日志/终端/文件、镜像拉取与构建、网络、存储卷、Compose、集群、指标告警、审计、用户与设置；
+唯一**刻意不提供**的是「修改当前登录用户自己的密码」（需要在浏览器里操作）。
+桌面端的内嵌服务只监听回环地址，所以那里的直连地址只有本机能访问。
 
 ---
 
