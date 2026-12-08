@@ -258,7 +258,9 @@ export default function AppLayout({
     <Layout className="dp-app" hasSider>
       <Sider
         className="dp-sider"
-        theme={dark ? 'dark' : 'light'}
+        // 同样不用 theme="dark"：它会给 Sider 铺上 #001529，盖掉主题令牌里的 siderBg。
+        // 深/浅色均由 theme.ts 控制（ColorBgContainer 与 siderBg）。
+        theme="light"
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
@@ -272,7 +274,10 @@ export default function AppLayout({
         </div>
         <Menu
           mode="inline"
-          theme={dark ? 'dark' : 'light'}
+          // 不要用 theme="dark"：antd 的 dark 菜单主题把背景写死成 #001529，
+          // 会盖掉我们在主题令牌里设的 siderBg，导致侧边栏一黑一灰分层。
+          // 深色下的颜色全部由 theme.ts 的 Menu 令牌控制。
+          theme="light"
           selectedKeys={[selectedKey]}
           items={items}
           style={{ borderInlineEnd: 'none' }}

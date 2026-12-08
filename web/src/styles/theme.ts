@@ -17,12 +17,26 @@ export function buildTheme(dark: boolean): ThemeConfig {
       Card: { borderRadiusLG: 12 },
       Table: { headerBg: dark ? '#22262f' : '#fafbfc' },
       Layout: {
+        // 侧边栏与内容区用同一个容器色，避免深浅两色在深色主题下形成突兀的分层。
         siderBg: dark ? '#161920' : '#ffffff',
+        // Sider 用 theme="light" 时会读 lightSiderBg（默认 = colorBgContainer），
+        // 不在这里对齐的话，深色下侧边栏会变成 #1c1f26，与菜单的 #161920 又差一档。
+        lightSiderBg: dark ? '#161920' : '#ffffff',
         headerBg: 'transparent',
       },
       Menu: {
         itemBorderRadius: 8,
         itemMarginInline: 8,
+        // 深色下必须显式指定 itemBg / subMenuItemBg：
+        // 之前用 `theme="dark"`，而 antd 的 dark 菜单主题把背景写死成 #001529（深蓝黑），
+        // 与上面 siderBg 的 #161920 不是一个色，于是侧边栏出现「菜单一块黑、
+        // 下方留白一块灰」的分层（深色截图里的怪异观感就是这么来的）。
+        // 这里跟随容器色，菜单与侧边栏融成一片；浅色端保持默认白底。
+        itemBg: dark ? '#161920' : '#ffffff',
+        subMenuItemBg: dark ? '#161920' : '#ffffff',
+        // 选中/悬浮色也跟着主题走，默认的浅色值在深色下会显脏。
+        itemSelectedBg: dark ? 'rgba(22,119,255,0.18)' : '#e6f4ff',
+        itemHoverBg: dark ? 'rgba(255,255,255,0.06)' : '#f5f5f5',
       },
     },
   };

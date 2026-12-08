@@ -145,9 +145,18 @@ export default function ContainerDetailPage() {
         hostId={hostId}
         containerId={id ?? null}
         onClose={() => setEditOpen(false)}
-        onDone={() => {
+        onDone={(rebuilt) => {
           setEditOpen(false);
-          void inspectQuery.refetch();
+          if (!rebuilt) {
+            // 用户取消或保存失败：容器没变，刷新当前页即可
+            void inspectQuery.refetch();
+            return;
+          }
+          // 重建产生的是**新容器**（新 id），旧 id 已不存在。
+          // 必须把地址换到新 id，否则本页会一直用旧 id 去 inspect，
+          // 表现为页面变成「找不到容器」，再点编辑也同样失败。
+          // replace: true —— 旧地址已经没有意义，不该留在后退历史里。
+          navigate(`/containers/${rebuilt.id}`, { replace: true });
         }}
       />
 

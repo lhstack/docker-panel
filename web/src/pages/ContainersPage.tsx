@@ -613,10 +613,19 @@ export function EditContainerModal({
   hostId?: number;
   containerId: string | null;
   onClose: () => void;
-  onDone: () => void;
+  /**
+   * 重建完成后的回调。
+   *
+   * 必须把新容器 id 传出去：重建 = 同名新建，Docker 会分配一个全新的 id，
+   * 旧 id 随即失效。调用方（尤其容器详情页）若继续用旧 id 刷新，拿到的就是 404
+   * —— 表现就是「编辑重建后再次点编辑，提示找不到容器」。
+   * 参数为 null 表示这次没有发生重建（用户取消 / 失败），调用方按原样刷新即可。
+   */
+  onDone: (rebuilt: { id: string; name: string } | null) => void;
 }) {
   const [form] = Form.useForm<ContainerFormValues>();
   const { message, modal } = AntApp.useApp();
+  const qc = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
 
   const inspectQuery = useQuery({
@@ -712,10 +721,18 @@ export function EditContainerModal({
       } else {
         message.success(`容器已按新配置重建（${res.name}）`);
       }
-      onDone();
+      // 列表/概览缓存的都是旧容器的数据（旧 id、旧状态），
+      // 不失效的话回到列表页会看到一个已经不存在的容器。
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
+      // 把新容器的 id / name 交给调用方：重建后旧 id 已失效，
+      // 详情页必须跟着跳到新 id，否则下一次操作（包括再次编辑）都会 404。
+      onDone({ id: res.id, name: res.name });
     } catch (e) {
       if ((e as { errorFields?: unknown }).errorFields) return;
       message.error((e as Error).message);
+      // 失败时明确告知调用方没有重建成功
+      onDone(null);
     } finally {
       setSubmitting(false);
     }
