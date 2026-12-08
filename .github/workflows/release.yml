@@ -319,7 +319,7 @@ jobs:
             但因未公证，首次打开仍需手动放行一次：
 
             ```bash
-            xattr -dr com.apple.quarantine /Applications/Docker\\ Panel.app
+            xattr -dr com.apple.quarantine /Applications/Docker\ Panel.app
             ```
 
             或「系统设置 → 隐私与安全性」底部点「仍要打开」。
